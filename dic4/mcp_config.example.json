@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "overleaf": {
+      "command": "C:\\Users\\譚人傑\\tools\\node\\overleaf-mcp.cmd",
+      "args": []
+    }
+  }
+}
+

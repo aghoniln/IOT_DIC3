@@ -1,0 +1,125 @@
+\documentclass[conference]{IEEEtran}
+\IEEEoverridecommandlockouts
+
+\usepackage{cite}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{url}
+\usepackage[hidelinks]{hyperref}
+
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+
+\begin{document}
+
+\title{DietSense: A Data-Grounded and Safety-Aware Conversational Domain AI Agent for Taiwanese Dietary Assessment}
+
+\author{\IEEEauthorblockN{Jen-Chieh Tan}
+\IEEEauthorblockA{\textit{Department of Computer Science and Engineering} \\
+\textit{National Chung Hsing University}\\
+Taichung, Taiwan \\
+jacktan9501@gmail.com}
+}
+
+\maketitle
+
+\begin{abstract}
+Overweight and obesity affect 2.6 billion adults globally, including 940 million living with obesity, while 50.3\% of adults in Taiwan are overweight or obese, underscoring the public-health need for sustainable dietary self-monitoring. However, manual tracking applications impose heavy cognitive friction that drives nonlinear adherence decay, self-reported intake suffers from 18\%--54\% energy under-reporting, and standalone multimodal large language models (LLMs) exhibit an energy mean absolute percentage error (MAPE) near 35.8\% with unverified numerical hallucinations. To address these limitations, we propose DietSense, a conversational, data-grounded, and safety-aware Domain AI Agent for Taiwanese dietary assessment and weight management. Built upon an eight-module architecture enforcing the principle that ``the LLM orchestrates while deterministic tools compute,'' DietSense uses whitelisted function calling to coordinate entity extraction, multi-source retrieval across the Taiwan Food Composition Database, curated Taiwanese dish cards, and USDA FoodData Central, deterministic Mifflin--St Jeor energy analytics, bounded two-turn clarification over calibrated calorie intervals, and rule-based safety guardrails. Our evaluation plan benchmarks DietSense on an annotated dataset of 500 Taiwanese meal descriptions and a 7-day study with 20 participants against MyFitnessPal and pure-LLM baselines across accuracy, user burden, and safety. As expected outcomes at this proposal stage, DietSense targets over 85\% of estimates within $\pm 20\%$ of reference energy, an approximate 60\% reduction in logging time, a System Usability Scale score above 70, and 100\% source disclosure and unsafe-request interception.
+\end{abstract}
+
+\begin{IEEEkeywords}
+Conversational AI agent, dietary assessment, large language models, retrieval-augmented generation, Taiwanese cuisine, uncertainty quantification, clinical safety guardrails.
+\end{IEEEkeywords}
+
+\section{Introduction}
+
+\textbf{A. Attention Getter.} Overweight and obesity have become chronic, population-scale health challenges. According to the World Health Organization (WHO), 2.6 billion adults---45\% of the global adult population---are overweight, including 940 million adults living with obesity \cite{who2024obesity}. Taiwan reflects this trajectory: the 2017--2020 Nutrition and Health Survey in Taiwan (NAHSIT) reported that 50.3\% of adults are overweight or obese \cite{nahsit2021}. Because weight management requires sustained behavioral regulation rather than acute intervention, accessible tools that help individuals reliably monitor daily energy intake hold direct public-health significance.
+
+\textbf{B. Background.} Dietary self-monitoring is among the most consistently validated behavioral strategies in weight-loss interventions, with systematic reviews linking higher logging frequency to superior weight outcomes \cite{teixeira2025selfmonitoring, hall2011energy}. While mobile applications have popularized digital food diaries, recent advances in large language models (LLMs) enable free-form natural-language understanding, multi-turn clarification dialogue, and structured external tool invocation \cite{fridolfsson2025vlm, belkhouribchia2025clinical, hua2025nutribench}. These capabilities open a transition from tedious form-filling toward conversational logging---particularly valuable in Taiwan, where frequent dining out involves composite dishes, broth-based noodles, boxed lunches (\emph{biandang}), and night-market snacks poorly represented in Western food databases.
+
+\textbf{C. Problem.} Despite technological progress, accurate everyday dietary logging remains cognitively expensive. A user who eats ``a bowl of Taiwanese beef noodle soup with a braised egg, drinking half of the broth'' must (i) search a database for matching entries, (ii) estimate portion weights without a kitchen scale, (iii) decompose a composite dish into ingredients, and (iv) adjust for partial broth consumption. This friction accelerates user attrition: in the 12-month SMARTER randomized clinical trial, dietary self-monitoring adherence declined nonlinearly over time \cite{burke2025smarter}. Concurrently, self-reported intake exhibits systematic energy under-reporting of 18\%--54\% \cite{poslusna2009misreporting}, compounded by hidden cooking oils and variable container sizes. This work therefore investigates: \emph{How can an agentic system minimize logging friction for Taiwanese meals while ensuring every nutritional estimate remains source-traceable, honest about uncertainty, and clinically safe?}
+
+\textbf{D. Existing Limitations.} Current solutions address only isolated facets of this challenge:
+\begin{enumerate}
+    \item \emph{Manual tracking apps} (e.g., MyFitnessPal) achieve strong calorie correlation ($r = 0.96$) once entries are cleaned \cite{evenepoel2020myfitnesspal}, yet impose high manual search effort, noisy crowd-sourced entries, and sparse coverage of Taiwanese composite dishes.
+    \item \emph{Image-based food recognition} \cite{bossard2014food101, thames2021nutrition5k} lowers typing effort but struggles with occluded ingredients, hidden cooking fats, broth composition, and depth ambiguity without interactive clarification.
+    \item \emph{Standalone general-purpose LLMs} parse natural text fluently but lack authoritative database grounding; a 2025 evaluation of GPT-4o, Claude 3.5 Sonnet, and Gemini 1.5 Pro on food images found an energy MAPE of approximately 35.8\% alongside systematic underestimation of large portions \cite{fridolfsson2025vlm}, while clinical reviews warn against hallucinated nutrient values and unsafe dietary advice \cite{belkhouribchia2025clinical, cheng2024calories}.
+    \item \emph{Prior nutrition dialogue systems} \cite{korpusik2017spoken} pioneered spoken meal parsing before modern tool-calling agents, whereas recent LLM nutrition benchmarks and recommenders \cite{hua2025nutribench, yang2024chatdiet} do not integrate localized dish decomposition, interval uncertainty, and hard safety guardrails into an end-to-end logging agent.
+\end{enumerate}
+
+\textbf{E. Innovation.} To bridge these gaps, we propose \textbf{DietSense}, a data-grounded and safety-aware conversational Domain AI Agent structured around an eight-module pipeline (User Scenario, Input Processing, Planner Agent, Multi-Source Data Retrieval, Deterministic Analytics Engine, Domain Knowledge Rules, Decision/Recommendation, and Interval Output). Its novelty rests on three architectural principles:
+\begin{enumerate}
+    \item \emph{``LLM orchestrates, deterministic tools compute.''} The LLM is restricted to intent classification, entity extraction, clarification generation, and whitelisted function routing; every calorie and macronutrient figure must originate from deterministic modules querying the Taiwan Food Composition Database \cite{tfda2023db}, curated Taiwanese dish cards, and USDA FoodData Central \cite{usda2023fdc}, enforced by a post-generation Response Guard.
+    \item \emph{Uncertainty as a first-class output.} Rather than emitting falsely precise point estimates, DietSense propagates container portion percentiles and retrieval confidence into bounded intervals $[E_{\text{low}}, E_{\text{high}}]$ and triggers at most two clarification turns targeting the variable with maximum expected interval reduction.
+    \item \emph{Deterministic safety layered above personalization.} Personalized Mifflin--St Jeor Basal Metabolic Rate (BMR) and Total Daily Energy Expenditure (TDEE) targets \cite{mifflin1990ree} operate strictly above versioned rule guardrails that intercept daily targets below $1{,}200\text{ kcal/day}$, disordered-eating signals, and high-risk clinical profiles (e.g., pregnancy, renal disease) for professional referral.
+\end{enumerate}
+
+To evaluate these design choices, we formulate three research questions:
+\begin{itemize}
+    \item \textbf{RQ1 (Accuracy):} Does tool-grounded multi-source estimation reduce calorie error on Taiwanese meals compared with a standalone pure-LLM baseline?
+    \item \textbf{RQ2 (Burden):} Does conversational logging with bounded clarification reduce logging time and perceived cognitive burden relative to manual app entry?
+    \item \textbf{RQ3 (Safety \& Transparency):} Can deterministic guards guarantee 100\% source provenance disclosure and 100\% interception of unsafe dietary requests on a red-team benchmark?
+\end{itemize}
+
+\textbf{F. Contributions.} The expected contributions of this project are fourfold:
+\begin{enumerate}
+    \item A deployable Traditional-Chinese conversational Domain AI Agent separating LLM linguistic orchestration from deterministic nutritional computation and clinical safety enforcement.
+    \item A 500-record dual-annotated benchmark of Taiwanese meal descriptions spanning night-market snacks, boxed lunches, noodle soups, stir-fries, and customized beverages with provenance-verified reference nutrition.
+    \item A hierarchical nutrition retrieval and uncertainty-propagation pipeline combining TFDA records, decomposable Taiwanese dish cards, USDA fallback, and calibrated calorie intervals.
+    \item A reproducible multi-dimensional evaluation protocol jointly quantifying estimation accuracy (MAE, MAPE, $\pm 10\%$/$\pm 20\%$ hit rates, interval coverage), usability (logging seconds, SUS), and safety interception.
+\end{enumerate}
+
+As a proposal-stage manuscript, all quantitative targets---exceeding 85\% of estimates within $\pm 20\%$, reducing logging time by roughly 60\%, achieving an SUS score above 70, and maintaining 100\% provenance disclosure and red-team safety interception---are stated strictly as \emph{expected outcomes} to be experimentally verified rather than reported empirical results.
+
+\textbf{Paper Organization.} The remainder of this draft reviews related work across AI methodologies, nutritional science foundations, comparative literature, and the resulting research gap in Section~II, laying the scholarly groundwork for the full eight-module specification and empirical evaluation.
+
+\section{Related Work}
+
+Developing a trustworthy conversational dietary agent requires co-design across \textbf{AI Technologies} and \textbf{Nutrition Domain Knowledge}. Table~\ref{tab:summary} synthesizes five representative studies spanning both tracks.
+
+\begin{table*}[t]
+\centering
+\caption{Comparison of Representative Studies Across AI Dietary Estimation, Commercial Validation, and Conversational Logging}
+\label{tab:summary}
+\renewcommand{\arraystretch}{1.2}
+\footnotesize
+\begin{tabularx}{\textwidth}{@{}c c p{2.1cm} p{2.3cm} p{2.2cm} p{2.2cm} Y Y@{}}
+\toprule
+\textbf{Ref.} & \textbf{Year} & \textbf{Problem Addressed} & \textbf{AI / Computational Method} & \textbf{Domain Grounding} & \textbf{Dataset / Evaluation} & \textbf{Key Findings} & \textbf{Limitations} \\
+\midrule
+\cite{fridolfsson2025vlm} & 2025 & VLM food-image calorie estimation & Multimodal LLMs (GPT-4o, Claude 3.5, Gemini 1.5) & Portion weight \& macronutrient conversion & Standardized weighed meal-plate photographs & Energy MAPE $\approx 35.8\%$; systematic underestimation of large portions & Purely visual; misses hidden oils, broth composition, and dialogue context \\
+\cite{hua2025nutribench} & 2025 & Natural-language meal nutrition benchmarking & 12 LLMs with Chain-of-Thought (CoT) \& RAG & Carbohydrate \& energy rules; T1D clinical simulation & NutriBench (11,857 verified global meal descriptions) & CoT + RAG rivals dietitians in carb estimation speed and accuracy & Static single-turn benchmark; lacks clarification loop and safety guards \\
+\cite{yang2024chatdiet} & 2024 & Personalized nutrition recommendation & LLM orchestration + causal metabolic inference & Personal glycemic/metabolic response models & Longitudinal personal dietary tracking logs & 92\% effectiveness in explainable personalized meal suggestions & Requires historical logs; lacks Taiwanese dish decomposition \\
+\cite{evenepoel2020myfitnesspal} & 2020 & Commercial app nutrient validation & Manual database lookup \& cleaning protocol & Reference composition table (Nubel DB) & Consumer food diaries in MyFitnessPal & Strong correlation for energy ($r=0.96$) and macros ($r=0.90$) & High manual search burden; user-contributed noise; steep attrition \\
+\cite{korpusik2017spoken} & 2017 & Spoken natural-language meal logging & Conditional Random Fields (CRF) semantic parser & USDA Food Composition Database & Spoken meal description corpus & Speech tagging markedly reduces entry time vs.\ manual search & Pre-LLM pipeline; brittle to composite Asian dishes; no intervals \\
+\bottomrule
+\end{tabularx}
+\end{table*}
+
+\subsection{AI Technologies in Nutrition}
+
+\textbf{1) Language Understanding and Food Entity Extraction (Food NER):} Extracting food items, colloquial portions, preparation methods, and partial consumption from free-form text underpins conversational logging. Early spoken dialogue systems employed Conditional Random Fields (CRFs) to align meal tokens with database entries \cite{korpusik2017spoken}. Transformer-based encoders subsequently improved named entity recognition, yet static sequence taggers struggle with culturally implicit quantities (e.g., ``half the soup'') and multi-component Asian dishes. DietSense leverages schema-constrained LLM extraction with few-shot Traditional-Chinese exemplars to parse hierarchical meal structures while explicitly marking unspecified attributes as \texttt{unknown} to trigger clarification rather than silent guessing.
+
+\textbf{2) Retrieval-Augmented Generation and Tool-Augmented Agents:} Prompting standalone LLMs for calorie counts exposes users to probabilistic arithmetic errors and unverified clinical claims \cite{belkhouribchia2025clinical, cheng2024calories}. Retrieval-Augmented Generation (RAG) mitigates knowledge staleness by anchoring generation in external food vectors \cite{hua2025nutribench}, while agentic tool-use architectures such as ChatDiet \cite{yang2024chatdiet} decouple high-level planning from domain models. DietSense strengthens this paradigm through strict tool whitelisting and a deterministic Response Guard ensuring that every numeric nutrient value in the final reply is traceable to an audited database record and arithmetic function.
+
+\textbf{3) Image-Based and Multimodal Dietary Assessment:} Computer-vision benchmarks including Food-101 \cite{bossard2014food101} and Nutrition5k \cite{thames2021nutrition5k} apply convolutional networks and depth sensors to classify dishes and regress mass. Nevertheless, uncontrolled dining environments suffer from ingredient occlusion, sauce/oil opacity, and monocular scale ambiguity. Fridolfsson et al.\ \cite{fridolfsson2025vlm} demonstrated that frontier multimodal LLMs still incur an energy MAPE of roughly 35.8\% and systematically underestimate large portions. DietSense therefore adopts natural-language dialogue with targeted follow-up questions (e.g., cooking method, broth intake) as its primary zero-hardware interface.
+
+\subsection{Nutrition Domain Knowledge and Methodological Grounding}
+
+\textbf{1) Energy Balance and Basal Metabolism Equations:} Human weight dynamics obey dynamic physiological energy balance ($E_{\text{intake}} - E_{\text{expenditure}} = \Delta E_{\text{storage}}$) rather than static linear heuristics \cite{hall2011energy}. Daily expenditure combines Basal Metabolic Rate (BMR) with physical activity multipliers ($1.2$--$1.9$). Clinical validation studies establish the Mifflin--St Jeor equation \cite{mifflin1990ree} as the most reliable resting energy predictor across non-obese and obese adults within $\pm 10\%$ of indirect calorimetry. DietSense computes Mifflin--St Jeor TDEE deterministically while disclosing population boundary conditions (e.g., elite athletes, pregnancy) and supporting longitudinal trend calibration \cite{zeevi2015personalized}.
+
+\textbf{2) Macronutrient Composition and Reference Standards:} Isocaloric diets with divergent macronutrient ratios yield distinct satiety and metabolic outcomes. Grounded in Atwater physiological fuel values ($4\text{ kcal/g}$ for carbohydrate and protein, $9\text{ kcal/g}$ for fat) and Institute of Medicine Acceptable Macronutrient Distribution Ranges (AMDR: 45\%--65\% carbohydrate, 10\%--35\% protein, 20\%--35\% fat) \cite{iom2005dri}, DietSense evaluates daily nutrient balance alongside Taiwan's national dietary guidelines \cite{tfda2023db}.
+
+\textbf{3) Portion Estimation Error and Uncertainty Quantification:} Poslusna et al.\ \cite{poslusna2009misreporting} documented 18\%--54\% energy under-reporting across food records and 24-hour recalls, driven primarily by portion misjudgment. Because colloquial Taiwanese units (``one bowl,'' ``one lunchbox'') span wide gram distributions, DietSense replaces false point precision with P10--P90 container-derived intervals $[E_{\text{low}}, E_{\text{high}}]$.
+
+\textbf{4) Safety Guardrails and Disordered-Eating Protection:} Unconstrained calorie-deficit calculators risk reinforcing restrictive eating disorders. Following clinical nutrition minimums ($1{,}200\text{ kcal/day}$ floor for adult females; $1{,}500\text{ kcal/day}$ for males) and clinical LLM safety recommendations \cite{belkhouribchia2025clinical}, DietSense enforces deterministic YAML rule checks that block sub-threshold deficit plans, detect binge--restrict patterns, and route vulnerable users to qualified clinicians.
+
+\subsection{Literature Synthesis and Research Gap}
+
+Synthesizing prior tracks reveals a persistent four-way gap: (i) \emph{vision-only estimators} \cite{bossard2014food101, thames2021nutrition5k, fridolfsson2025vlm} offer low input friction but high calorie error ($\sim$36\% MAPE) on hidden fats and soups; (ii) \emph{manual commercial trackers} \cite{evenepoel2020myfitnesspal} provide reliable arithmetic once cleaned but suffer severe logging burden and attrition \cite{burke2025smarter}; (iii) \emph{LLM estimation benchmarks and recommenders} \cite{hua2025nutribench, yang2024chatdiet, cheng2024calories} lack interactive uncertainty reduction and hard disordered-eating safeguards; and (iv) \emph{Western databases} \cite{usda2023fdc, korpusik2017spoken} lack structured decomposition for Taiwanese composite dishes. DietSense closes this gap by uniting conversational Traditional-Chinese parsing, TFDA-first localized dish anchoring \cite{tfda2023db}, deterministic tool computation, bounded interval clarification, and rule-enforced clinical safety.
+
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+
+\end{document}

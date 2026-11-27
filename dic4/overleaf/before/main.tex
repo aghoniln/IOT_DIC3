@@ -1,0 +1,99 @@
+\documentclass[conference]{IEEEtran}
+\usepackage{amsmath}
+\usepackage{url}
+
+\title{DietSense: A Conversational Domain AI Agent for Daily Calorie Intake Analysis}
+
+\author{\IEEEauthorblockN{Jen-Chieh Tan}
+\IEEEauthorblockA{National Chung Hsing University\\
+Taichung, Taiwan}
+}
+
+\begin{document}
+
+\maketitle
+
+% [ERR-01, ERR-03, ERR-04, ERR-08] Flawed Midterm Draft Direct Conversion:
+% - Unverified stats (WHO 2025 >1B, Taiwan MOHW 2025 47.9%, NT$50B, 15% 30-day retention)
+% - Missing VLM error evidence in But & missing safety guardrails in Findings
+% - Claims LLM reasoning directly calculates calories
+% - States Expected Outcomes as completed empirical findings ("evaluation shows DietSense achieves...")
+% - Straight ASCII quotes "...", single hyphen ranges, raw "+-20%", missing IEEEkeywords
+\begin{abstract}
+According to a 2025 WHO report, over 1 billion people worldwide live with obesity, and diet-related chronic diseases account for 74\% of global deaths \cite{who2025}. Taiwan's 2025 Ministry of Health and Welfare survey shows that 47.9\% of adults aged 18 and above are overweight or obese, with obesity-related medical expenditures exceeding NT\$50 billion annually. Although people who continuously track dietary calories are twice as likely to achieve weight management goals, only 15\% of users sustain tracking beyond 30 days. Existing calorie-tracking apps such as MyFitnessPal and Cronometer require users to manually search massive databases and enter exact portion weights, and they cannot understand natural descriptions like "I just ate a bowl of Taiwanese beef noodle soup with an egg and drank half the soup" or handle local Taiwanese foods such as bubble tea, fried chicken cutlets, and oyster omelets. To solve these issues, this paper proposes a Dietary Calorie Intake Domain AI Agent ("DietSense") that accepts natural-language dialogue and combines multi-source nutrition databases with LLM reasoning to automatically calculate calories and macronutrients. The system integrates GPT-4o / Gemini 1.5 Pro, RAG over USDA FoodData Central and the Taiwan Food Composition Database, Food NER, a Mifflin-St Jeor TDEE engine, and an uncertainty module. Experimental evaluation on 500 Taiwanese dishes and a 7-day study of 20 users against MyFitnessPal demonstrates that DietSense achieves >85\% calorie estimation accuracy within +-20\% margin, reduces food logging time by 60\%, and reaches a user satisfaction SUS score > 70.
+\end{abstract}
+
+\section{Introduction}
+
+% [ERR-01] Unverified Lancet 2025 43%, NT$300B, $6.8B market stats
+% [ERR-02] Undefined citation \cite{vanhorn2024} -> renders as [?]
+A 2025 \emph{Lancet} study indicates that 43\% of global adults are overweight or obese, with diet as the primary modifiable risk factor. Taiwan's 2024 Health Promotion Administration data indicate that more than 1 in 4 adults suffers from metabolic syndrome, causing over NT\$300 billion in annual medical and productivity losses. Meanwhile, the global healthy diet app market reached US\$6.8 billion in 2025 with a 17.4\% annual growth rate, reflecting strong demand for smart dietary tools.
+
+Calorie tracking is a scientifically validated weight management method. A systematic review by Van Horn et al. \cite{vanhorn2024} showed that continuous dietary loggers lost an average of 3.3 kg more than control groups. With rapid advances in LLMs and Retrieval-Augmented Generation (RAG), "conversational dietary tracking" has become technically feasible for the first time, especially for Taiwan's rich local food culture that Western tools poorly support.
+
+The core problem is the excessive cognitive burden of traditional calorie tracking: (1) users must search exact names among tens of thousands of entries; (2) users must estimate precise weights (usually requiring a food scale); (3) users must manually decompose mixed dishes into raw ingredients; and (4) existing databases lack Taiwanese night-market snacks and home-cooked dishes. Because of these barriers, 85\% of users abandon tracking within 30 days \cite{helander2014}, and self-reported intake suffers from 18-54\% error.
+
+Existing approaches have major limitations. MyFitnessPal has a high database error rate (~30\%), requires pure manual input, and lacks Asian food coverage. AI photo food recognition apps only process images without reasoning or personalization. Research-grade dietary systems require specialized hardware (food scales or 3D scanners) unsuitable for daily life, whereas general LLMs like ChatGPT have no real-time database access or cross-meal tracking.
+
+% [ERR-05] Overlapping Innovation & Contributions; no RQ1-RQ3; no Paper Organization
+The innovations of DietSense are:
+\begin{enumerate}
+    \item Conversational Domain AI Agent integrating LLM, RAG, and Taiwanese food databases.
+    \item Uncertainty quantification outputting a calorie range instead of a single number.
+    \item Taiwanese localization covering night-market snacks and traditional dishes.
+    \item Safety mechanism detecting disordered eating patterns.
+\end{enumerate}
+
+The main contributions of this work are:
+\begin{enumerate}
+    \item A deployable conversational calorie-tracking Domain AI Agent (DietSense).
+    \item An annotated dataset of 500+ Taiwanese natural-language meal descriptions.
+    \item An evaluation framework covering accuracy, usability, and safety.
+    \item A multi-source nutrition database pipeline with confidence scores.
+\end{enumerate}
+
+\section{Related Work}
+
+\subsection{AI Technology}
+Prior AI methods in dietary tracking include: (1) \textbf{LLM + RAG for Domain Q\&A}, which anchors LLM responses in external databases to reduce hallucination; (2) \textbf{Food Entity Recognition (NER)} based on BERT/SpanBERT to extract food names, portions, and cooking methods from unstructured text; (3) \textbf{Multimodal Food Recognition} combining CNNs (EfficientNet, ResNet) and CLIP to estimate calories from photos; and (4) \textbf{Conversational AI Agents with Tool Use} via LLM function calling.
+
+% [ERR-06] Superficial bullet-style domain section lacking primary clinical citations
+\subsection{Domain Knowledge}
+Relevant nutrition domain concepts include: (1) energy metabolism models including Basal Metabolic Rate (BMR), Total Daily Energy Expenditure (TDEE), and Thermic Effect of Food (TEF); (2) macronutrient calorie conversion factors (carbohydrate 4 kcal/g, protein 4 kcal/g, fat 9 kcal/g, alcohol 7 kcal/g); (3) portion estimation via food scales, palm sizing, and household containers; and (4) Taiwan Daily Dietary Guidelines, DRI, and WHO recommendations.
+
+% [ERR-02, ERR-07] Single-column \begin{table}[h] with 8 wide columns -> severe column overflow!
+% Plus unverifiable/placeholder [1]-[5] references without real authors or venues.
+\begin{table}[h]
+\centering
+\caption{Article Summary Table of Existing Studies}
+\begin{tabular}{|l|l|l|l|l|l|l|l|}
+\hline
+Ref & Year & Problem & AI Method & Domain Knowledge & Dataset & Findings & Limitation \\ \hline
+{[1]} & 2025 & NL diet assessment & GPT-4 + RAG & USDA DB & 24-h recall (1,200) & 82\% accuracy vs dietitian & English food text only \\ \hline
+{[2]} & 2024 & Photo calorie est. & EfficientNet-B4 + Reg. & Food-101 portion & Food-101 (75,750 imgs) & Top-5 acc. 89\% & Cannot handle mixed dishes \\ \hline
+{[3]} & 2025 & Personalized advice & LLaMA-3 Fine-tuned & Clinical guide & MyFitnessPal logs & 43\% fewer bad tips & No real-time DB access \\ \hline
+{[4]} & 2024 & Dialogue logging & GPT-3.5 + Func. Call & USDA FoodData & 500 user dialogues & 3x faster logging & Portion still imprecise \\ \hline
+{[5]} & 2025 & TW food recognition & YOLOv8 + ResNet-50 & Taiwan Food DB & 50,000 TW food photos & 76\% recognition acc. & Needs high-quality photo \\ \hline
+\end{tabular}
+\end{table}
+
+% [ERR-06] Missing Literature Synthesis / SWOT / Research Gap convergence after Table I!
+
+\begin{thebibliography}{9}
+\bibitem{who2025}
+World Health Organization, "Global Obesity Report 2025," WHO Press, 2025.
+
+\bibitem{helander2014}
+E. Helander et al., "Factors related to sustained use of a free mobile app for dietary self-monitoring," \emph{JMIR}, 2014 (updated 2025).
+
+\bibitem{ref1}
+Anonymous, "Natural language dietary assessment with GPT-4 and RAG," 2025.
+
+\bibitem{ref2}
+Anonymous, "Food-101 calorie regression with EfficientNet-B4," 2024.
+
+\bibitem{ref3}
+Anonymous, "Fine-tuning LLaMA-3 on MyFitnessPal logs for clinical nutrition," 2025.
+\end{thebibliography}
+
+\end{document}

@@ -1,6 +1,6 @@
 # DietSense: A Conversational Domain AI Agent for Daily Calorie Intake Analysis
 
-> **NCHU DIC3 Final Project Proposal & Spec-Driven Development Refactor**
+> **NCHU DIC3 & DIC4 Final Project Proposal, Spec-Driven Development & IEEE Conference Overleaf Draft**
 > Architecture: AI Agent + Nutrition Domain Knowledge + Food Data Analytics + Real-World Health Application
 
 ---
@@ -14,7 +14,20 @@
 
 ---
 
-## 五大交付成果索引 (Deliverables Index)
+## DIC4 交付成果專區：IEEE Conference Overleaf Draft × Agent MCP × OpenSpec
+
+本儲存庫已完成 **DIC4** 指定之兩大核心交付（**Overleaf 修改前／後雙版本 IEEE 會議論文 PDF** 與 **GitHub OpenSpec 投稿規格結構**）：
+
+| 類別 | 交付檔案 / 路徑 | 內容說明 |
+|:---:|:---|:---|
+| **1. Overleaf 雙版本 PDF** | [`dic4/pdf/DietSense_IEEE_Draft_Before.pdf`](dic4/pdf/DietSense_IEEE_Draft_Before.pdf)<br>[`dic4/pdf/DietSense_IEEE_Draft_After.pdf`](dic4/pdf/DietSense_IEEE_Draft_After.pdf)<br>• Overleaf 修改前：[`6b09ca82ff29986c188c989e`](https://www.overleaf.com/project/6b09ca82ff29986c188c989e)<br>• Overleaf 修改後：[`6b09cada1f0f7cdcb5e705c4`](https://www.overleaf.com/project/6b09cada1f0f7cdcb5e705c4) | • **修改前（壞版）**：期中初稿轉 `IEEEtran`，保留未查證數據、`[?]` 引用缺失、缺 RQ、預期成果語態混淆與雙欄表格撞欄問題（含 Overleaf Review 批註）<br>• **修改後（好版）**：經 Agent 審查重構之標準 IEEE 雙欄論文（含 A–F Abstract、A–F Intro + RQ1–RQ3、1/2 AI + 1/2 Domain Related Work + `table*` 跨欄文獻表 + 20 篇 BibTeX） |
+| **2. Agent 抓錯與修正報告** | [`dic4/audit-report.md`](dic4/audit-report.md)<br>[`.agents/skills/ieee-paper-reviewer/SKILL.md`](.agents/skills/ieee-paper-reviewer/SKILL.md) | • 專屬論文審查 Agent 技能（四大門檻：`[FACT]`、`[STRUCT]`、`[HONESTY]`、`[LATEX]`）<br>• 完整記錄 `ERR-01` 至 `ERR-08` 錯誤定位、違反之 OpenSpec 規範與修正前後對照 |
+| **3. Overleaf LaTeX 原始碼與 MCP 腳本** | [`dic4/overleaf/before/main.tex`](dic4/overleaf/before/main.tex)<br>[`dic4/overleaf/after/main.tex`](dic4/overleaf/after/main.tex)<br>[`dic4/overleaf/after/references.bib`](dic4/overleaf/after/references.bib)<br>[`dic4/overleaf_pipeline.py`](dic4/overleaf_pipeline.py) | • 串接免費版相容之 `@netique/overleaf-mcp`（Web/Socket.IO API），自動建立專案、在壞版寫入 Overleaf Review 批註、觸發雲端 CLSI 編譯並匯出雙版本 PDF |
+| **4. OpenSpec 論文投稿規格** | [`openspec/changes/draft-ieee-conference-paper/`](openspec/changes/draft-ieee-conference-paper/)<br>• [`goal.md`](openspec/changes/draft-ieee-conference-paper/goal.md) / [`proposal.md`](openspec/changes/draft-ieee-conference-paper/proposal.md)<br>• [`design.md`](openspec/changes/draft-ieee-conference-paper/design.md)<br>• [`tasks.md`](openspec/changes/draft-ieee-conference-paper/tasks.md)<br>• [`specs/`](openspec/changes/draft-ieee-conference-paper/specs/) | • 針對 **Abstract、Introduction、Related Work 與 Overleaf MCP 審查** 制定之嚴格 SDD 規格<br>• 已通過 `openspec validate draft-ieee-conference-paper --strict` 零錯誤驗證 |
+
+---
+
+## DIC3 五大交付成果索引 (Deliverables Index)
 
 本專案已完成以下五大任務模組與文檔交付：
 

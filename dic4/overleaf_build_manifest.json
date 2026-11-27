@@ -1,0 +1,63 @@
+{
+  "before_project_id": "6b09ca82ff29986c188c989e",
+  "before_url": "https://www.overleaf.com/project/6b09ca82ff29986c188c989e",
+  "before_compile": {
+    "project_id": "6b09ca82ff29986c188c989e",
+    "project_name": "DIC4_DietSense_IEEE_Before",
+    "status": "success",
+    "built_cleanly": true,
+    "pdf_available": true,
+    "page_count": 2,
+    "error_count": 0,
+    "warning_count": 2,
+    "first_errors": [],
+    "log_bytes": 10864,
+    "compile_time_ms": 775,
+    "total_time_ms": 790,
+    "output_files": [
+      "output.aux",
+      "output.chktex",
+      "output.fdb_latexmk",
+      "output.fls",
+      "output.log",
+      "output.pdf",
+      "output.pdfxref",
+      "output.stderr",
+      "output.stdout",
+      "output.synctex.gz"
+    ]
+  },
+  "before_pdf": "C:\\Users\\譚人傑\\.gemini\\antigravity\\scratch\\2026-11-11-DIC3-ProjectRefactor\\dic4\\pdf\\DietSense_IEEE_Draft_Before.pdf",
+  "after_project_id": "6b09cada1f0f7cdcb5e705c4",
+  "after_url": "https://www.overleaf.com/project/6b09cada1f0f7cdcb5e705c4",
+  "after_compile": {
+    "project_id": "6b09cada1f0f7cdcb5e705c4",
+    "project_name": "DIC4_DietSense_IEEE_After",
+    "status": "success",
+    "built_cleanly": true,
+    "pdf_available": true,
+    "page_count": 4,
+    "error_count": 0,
+    "warning_count": 1,
+    "first_errors": [],
+    "log_bytes": 23452,
+    "compile_time_ms": 1331,
+    "total_time_ms": 1339,
+    "output_files": [
+      "output.aux",
+      "output.bbl",
+      "output.blg",
+      "output.chktex",
+      "output.fdb_latexmk",
+      "output.fls",
+      "output.log",
+      "output.out",
+      "output.pdf",
+      "output.pdfxref",
+      "output.stderr",
+      "output.stdout",
+      "output.synctex.gz"
+    ]
+  },
+  "after_pdf": "C:\\Users\\譚人傑\\.gemini\\antigravity\\scratch\\2026-11-11-DIC3-ProjectRefactor\\dic4\\pdf\\DietSense_IEEE_Draft_After.pdf"
+}
